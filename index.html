@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Simple E-commerce UI</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f6f7fb;
+            color: #333;
+        }
+
+        header {
+            background: #1d4ed8;
+            color: #fff;
+            padding: 20px 24px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+
+        header .search-box {
+            margin-top: 10px;
+            width: 100%;
+            max-width: 320px;
+        }
+
+        header input {
+            width: 100%;
+            padding: 10px 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        main {
+            padding: 24px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+        }
+
+        .product-card {
+            background: #fff;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s ease;
+        }
+
+        .product-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .product-image {
+            height: 180px;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .product-content {
+            padding: 18px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .product-content h2 {
+            margin: 0 0 10px;
+            font-size: 18px;
+        }
+
+        .product-content p {
+            margin: 0 0 16px;
+            line-height: 1.5;
+            color: #555;
+            flex: 1;
+        }
+
+        .price-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .price {
+            font-size: 18px;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .tag {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.02em;
+        }
+
+        .note {
+            margin-top: 18px;
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .pagination {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            padding: 0;
+            margin: 28px auto 0;
+            list-style: none;
+        }
+
+        .pagination li {
+            margin: 0;
+        }
+
+        .pagination a,
+        .pagination span {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 44px;
+            padding: 10px 14px;
+            border-radius: 999px;
+            border: 1px solid transparent;
+            background: #fff;
+            color: #1f2937;
+            text-decoration: none;
+            font-size: 14px;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+            transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+        }
+
+        .pagination a:hover {
+            background: #eff6ff;
+            border-color: #bfdbfe;
+            transform: translateY(-1px);
+        }
+
+        .pagination li span[aria-current="page"] {
+            background: #1d4ed8;
+            color: #fff;
+            border-color: #1d4ed8;
+        }
+
+        .pagination a[aria-label="Previous page"],
+        .pagination a[aria-label="Next page"] {
+            min-width: auto;
+            padding: 10px 12px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div>
+            <h1>ShopBrowse</h1>
+            <p style="margin: 8px 0 0; color: rgba(255,255,255,0.85);">A simple product browsing UI for e-commerce.</p>
+        </div>
+        <div class="search-box">
+            <select id="categorySelect" aria-label="Filter by category" style="margin-left:12px;padding:8px;border-radius:8px;border:1px solid #cbd5e1;">
+                <option value="">All categories</option>
+                <option value="A">A</option>
+                <option value="B">B</option>
+                <option value="C">C</option>
+                <option value="D">D</option>
+                <option value="E">E</option>
+            </select>
+        </div>
+    </header>
+    <main>
+        <ul class="pagination">
+            <li><a href="#" id="pagination-prev" aria-label="Previous page">Previous</a></li>
+            <li><a href="#" aria-label="Page" id="currentPage">1</a></li>
+            <li><a href="#" id="pagination-next" aria-label="Next page">Next</a></li>
+        </ul>
+        <div class="product-grid" id="productGrid">
+            <div style="display: flex; justify-content: center;">Loading.....</div>
+        </div>
+        <p class="note">Use the search field to filter products by name or category.</p>
+        <ul class="pagination">
+            <li><a href="#" id="pagination-prev" aria-label="Previous page">Previous</a></li>
+            <li><a href="#" aria-label="Page" id="currentPage">1</a></li>
+            <li><a href="#" id="pagination-next" aria-label="Next page">Next</a></li>
+        </ul>
+    </main>
+
+
+
+    <script>
+        // Fetch products from backend API and render
+        let products = [];
+        const productGrid = document.getElementById('productGrid');
+        // Category selector element (added below in header)
+        const categorySelect = document.getElementById('categorySelect');
+        if (categorySelect) {
+            categorySelect.addEventListener('change', (e) => {
+                filterProducts(e.target.value);
+            });
+        }
+        const nextButton = document.getElementById("pagination-next");
+        const prevButton = document.getElementById("pagination-prev");
+        let Global_Category = '';
+        const pageSize = 20;
+        const Limit = 100;
+        let hasMoreProducts = true;
+        let isFetching = false;
+
+        let currentPage = parseInt(new URLSearchParams(window.location.search).get('current_pg'), 10) || 1;
+        if (currentPage < 1) currentPage = 1;
+
+        function updatePaginationControls() {
+            const totalPages = Math.ceil(products.length / pageSize) || 1;
+            prevButton.classList.toggle('disabled', currentPage <= 1);
+            prevButton.setAttribute('aria-disabled', currentPage <= 1);
+            nextButton.classList.toggle('disabled', currentPage >= totalPages && !hasMoreProducts);
+            nextButton.setAttribute('aria-disabled', currentPage >= totalPages && !hasMoreProducts);
+        }
+
+        //Sets page called on Next & Prev
+        function setPage(page) {
+            if (page < 1) return;
+
+            currentPage = page;
+            const pageElement = document.getElementById('currentPage')
+            pageElement.innerText = currentPage;
+
+            const newUrl = new URL(window.location.href);
+            newUrl.searchParams.set('current_pg', page);
+            window.history.replaceState({}, '', newUrl);
+
+            renderProducts(page, pageSize, Limit);
+        }
+
+        prevButton.addEventListener('click', (event) => {
+            event.preventDefault();
+            setPage(currentPage - 1);
+        });
+
+        nextButton.addEventListener('click', (event) => {
+            event.preventDefault();
+            setPage(currentPage + 1);
+        });
+
+
+        //Items on perticular page renders using this funcition 
+        function renderProducts(page, pageSize, limit) {
+            const pageItemStarting = (page - 1) * pageSize;
+            const pageItemEnding = pageItemStarting + pageSize;
+            const items = products.slice(pageItemStarting, pageItemEnding);
+            const onEndingPage = products[products.length-1]===products[pageItemEnding-1]
+            if (items.length === 0 || onEndingPage) {
+                if ((pageItemStarting >= products.length && hasMoreProducts && !isFetching)||onEndingPage) {
+                    // productGrid.innerHTML = '<p style="grid-column: 1/-1; text-align:center; color:#6b7280;">Loading more products...</p>';
+                    fetchProducts(products[products.length - 1], Global_Category)
+                        .then(() => {
+                            if (pageItemStarting < products.length) {
+                                renderProducts(page, pageSize, limit);
+                            } else {
+                                productGrid.innerHTML = '<p style="grid-column: 1/-1; text-align:center; color:#6b7280;">No products found.</p>';
+                                updatePaginationControls();
+                            }
+                        }).catch(() => {
+                            productGrid.innerHTML = '<p style="grid-column: 1/-1; text-align:center; color:#ef4444;">Failed to load more products.</p>';
+                        });
+                    return;
+                }
+
+                productGrid.innerHTML = '<p style="grid-column: 1/-1; text-align:center; color:#6b7280;">No products found.</p>';
+                updatePaginationControls();
+                return;
+            }
+
+            updatePaginationControls();
+            productGrid.innerHTML = items.map(product => {
+                const price = product.price !== undefined ? String(product.price) : '';
+                const image = product.productimage || '';
+                const name = product.productname || '';
+                const category = product.category || '';
+                const id = product.productid || '';
+                const created = product.created_at ? new Date(product.created_at).toLocaleString() : '';
+                const updated = product.updated_at ? new Date(product.updated_at).toLocaleString() : '';
+                return `
+                <article class="product-card">
+                    
+                    <div class="product-image" style="background-image: url('${image}')"></div>
+                    <div class="product-content">
+                        <div class="price-row">
+                            <span class="price">${price}</span>
+                            <span class="tag">${category}</span>
+                        </div>
+                        <h2>${name}</h2>
+                        <p>${product.description || ''}</p>
+                        <div style="font-size: 13px; color: #6b7280;">Category: ${category}</div>
+                        <div style="font-size: 12px; color: #9ca3af; margin-top:8px;">ID: ${id}</div>
+                        <div style="font-size: 12px; color: #9ca3af;">Created: ${created}</div>
+                        <div style="font-size: 12px; color: #9ca3af;">Updated: ${updated}</div>
+                    </div>
+                </article>
+            `;
+            }).join('');
+        }
+
+        function fetchProducts(lastpointer, category = '', limit = 100) {
+            if (isFetching) return Promise.resolve();
+            isFetching = true;
+
+            // Normalize lastpointer to a JSON object { created_at, id }
+            let pointerObj;
+            if (lastpointer && typeof lastpointer === 'object') {
+                pointerObj = {
+                    created_at: lastpointer.created_at,
+                    id: lastpointer.id ?? lastpointer.productid ?? null,
+                };
+            } else {
+                pointerObj = {
+                    created_at: lastpointer || products[products.length - 1]?.created_at || new Date().toISOString(),
+                    id: null,
+                };
+            }
+
+            const lastpointerParam = encodeURIComponent(JSON.stringify(pointerObj));
+
+            return fetch(`/api/products?category=${encodeURIComponent(category)}&limit=${limit}&lastpointer=${lastpointerParam}`, { method: 'GET' })
+                .then(res => {
+                    isFetching = false;
+                    if (!res.ok) throw new Error('Network response was not ok');
+                    return res.json();
+                })
+                .then(data => {
+                    const newProducts = Array.isArray(data) ? data : [];
+            
+                    if (products.length && lastpointer) {
+                        products = products.concat(newProducts);
+                    } else {
+                        products = newProducts;
+                    }
+                    hasMoreProducts = newProducts.length === limit;
+                    renderProducts(currentPage, pageSize, limit);
+                })
+                .catch(err => {
+                    isFetching = false;
+                    console.error('Failed to fetch products:', err);
+                    productGrid.innerHTML = `<p style="grid-column: 1/-1; text-align:center; color:#ef4444;">Something went wrong: ${err.message || err}</p>`;
+                });
+
+        }
+
+
+        fetchProducts()
+
+
+        // Set category, reset product list and reload from newest
+        function filterProducts(category) {
+            Global_Category = category;
+            products = [];
+            currentPage = 1;
+            const pageElement = document.getElementById('currentPage');
+            if (pageElement) pageElement.innerText = currentPage;
+
+            
+            // fetch from newest (null lastpointer) with new category
+            return fetchProducts(null, Global_Category);
+        }
+
+    </script>
+</body>
+
+</html>
